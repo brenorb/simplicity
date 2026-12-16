@@ -1,5 +1,7 @@
 # Follow-up: the open items after the frozen report
 
+**Current results** · [Full ranking](RANKING-IMPACT-ONLY.md) · [All programs](impact/programs.md). Registry and rank references below describe this individual study.
+
 The frozen evidence run (RECOMMENDATIONS.md, fingerprint
 `5e8dc436…29f0`) listed work it left open. This report covers what was done
 afterwards, what changed, and what is still open. Everything here is
@@ -16,7 +18,7 @@ there would have broken the frozen run's local audit.
 | Open item (frozen report) | Status | Where |
 | --- | --- | --- |
 | Six native applications without completed vectors | Already done in the frozen cohort (121/121); the older report's stale paragraph is fixed | [NATIVE-PROTOCOLS-VALIDATION.md](NATIVE-PROTOCOLS-VALIDATION.md) |
-| Every price an ESTIMATE without a C benchmark | **Done.** 21 bit-exact C sketches, benchmark-calibrated prices; ranks, tiers and fits unchanged | [C-BENCHMARKS.md](C-BENCHMARKS.md) |
+| Every price an ESTIMATE without a C benchmark | **Done.** 21 bit-exact C sketches, benchmark-calibrated prices; original impact ranks and fits unchanged | [C-BENCHMARKS.md](C-BENCHMARKS.md) |
 | WOTS unrestricted worst path (30 compressions) unpriced | **Done.** 15,106 mWU worst path; 7,871 mWU for the 18-byte profile | [C-BENCHMARKS.md](C-BENCHMARKS.md) |
 | Complete FROST transcript | **Done.** 14/14 vectors including RFC 9591 E.5; 3,830.371 WU | [below](#frost) |
 | BN254 G1 addition and scalar multiplication (EIP-196) | **Done.** Exact precompile relations on go-ethereum vectors | [below](#bn254) |
@@ -26,6 +28,8 @@ there would have broken the frozen run's local audit.
 | 1,595 eprint records deferred at metadata triage | **Done.** All re-triaged on full abstracts; none still deferred | [below](#eprint) |
 | Verifiable timed signatures | Bounded by an ESTIMATE from measured RSA-size modular multiplies: at least 442× `BUDGET_MAX` | [below](#verifiable-timed-signatures) |
 | Concurrent blind-signing wrapper | **Resolved:** no on-chain component; the issued signature is a standard BIP340 signature | [below](#blind-schnorr-wrapper) |
+| Zero-knowledge field routes (BN254, BLS12-381 Fp/Fr) and BLS12-381 Groth16/KZG | **Measured kernels, ESTIMATE verifiers.** BN254 fits on existing jets via CRT (12.9 WU/product); BLS12-381 needs `mod_multiply_512` + fused add/sub to fit 400 kWU | [ZK-FIELD-ROUTES.md](ZK-FIELD-ROUTES.md) |
+| Programs the corpus did not have (observed SimplicityHL, scoped crypto verifiers, Lightning clients) | **Done.** 76 observed programs measured; RSA-PSS-2048 (5.1%), Falcon-512 core, BIP 340 batch and BOLT 3 built with vectors; 14 more as ESTIMATEs | [CORPUS-EXPANSION.md](CORPUS-EXPANSION.md) |
 
 ## FROST
 
@@ -58,7 +62,7 @@ relation, and the aggregate equation z·G = R + c·PK.
   [Log](data/followup-frost-transcript.txt).
 - **Cost.** 3,830.371 WU under existing jets, 0.096% of `BUDGET_MAX`; program
   16,878 bits, witness 2,084 bits. It does not fit the fixed-stack scenario
-  (2,495 WU; deficit 1,335.371 WU). No candidate jet matches. Removing the
+  (2,495 WU; deficit 1,335.371 WU). No original candidate jet matches. The expanded overlay matches 256-bit addition, subtraction and comparison. Removing the
   secp256k1 curve jets would raise it to 16.8M WU.
 - **Bounds.** Exactly two signers out of three, a 4-byte message, the RFC E.5
   key set as policy constants. Commitments arrive as (y parity, x), so the

@@ -19,10 +19,9 @@ What changed:
   `sha256_wots_chain_16` (30 compressions) costs **15,106 mWU**. The matched
   18-byte-buffer profile (15 compressions) costs **7,871 mWU**, and the
   fixed-prefix frontend **7,469 mWU**.
-- First-order re-scoring with these prices keeps every family's rank and every
-  strong/maybe/rejected tier. No budget-applicable program changes its
-  fixed-stack fit. Savings are dominated by what a candidate replaces, not by
-  the candidate's own price.
+- Repricing the original cohort preserves all 22 ranks under the current
+  impact formula. No budget-applicable program changes its fixed-stack fit.
+  See [the expanded analysis](impact/sensitivity.md) for the full corpus.
 
 The frozen [RECOMMENDATIONS.md](RECOMMENDATIONS.md) and candidate READMEs are
 hash-pinned to the measured cohort, so they are unchanged. This report
@@ -126,13 +125,13 @@ Raw prices, with per-candidate method text:
 ## Effect on the recommendations
 
 `tools/bench_prices.py` re-scores the frozen isolated-impact matrix with the
-frozen ranking policy (context weights, generality, burden, one row per family
+current impact policy (context weights, generality, one row per family
 and counting group). Each row's repriced bound is
 `isolated + occurrences × (bench − frozen)`, using the occurrences on the
 frozen worst path. This is exact while that path stays the worst. A cheaper
 price can let another path dominate, so the savings shown are upper bounds
 where a price fell. Rows with zero selected occurrences keep their frozen
-saving. Output: [data/candidate-ranking-bench.json](data/candidate-ranking-bench.json).
+saving. The [result](data/candidate-ranking-bench.json) uses `baseline_rank` for the original price schedule with the same impact formula.
 
 - **Rank order is unchanged for all 22 families.** Scores move by at most 2.8% (`koalabear_add`; under 1.2% for every other family),
   because a candidate's saving is the cost of the Simplicity expression it
@@ -148,9 +147,6 @@ saving. Output: [data/candidate-ranking-bench.json](data/candidate-ranking-bench
 - The STARK margins in [FIBONACCI-STARK.md](FIBONACCI-STARK.md) grow, because
   `qm31_mul` is cheaper (205 vs 813 mWU across 5,066 occurrences). The
   isolated `m31_mul` overlay still does not fit.
-
-So the tiers in RECOMMENDATIONS.md stand. Burden and generality, not price,
-decide between candidates with similar savings.
 
 ## Limits
 

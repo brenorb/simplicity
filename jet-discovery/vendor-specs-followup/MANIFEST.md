@@ -44,3 +44,36 @@ document comes from StarkWare's own repository. BCIKS20 (FOCS 2020 version)
 was read from NSF's public-access repository
 (`https://par.nsf.gov/servlets/purl/10292832`, SHA-256
 `4057d92406c43ba8ab7678546b996f7642a935cc22a6209904b84f44377d2a49`). It is IEEE-copyrighted and is not committed.
+
+## BLS12-381 precompile vectors (`bls12381/`)
+
+go-ethereum EIP-2537 precompile test data, retrieved 2026-12-07 at the same
+commit as the BN254 vectors, `7272636030a9c149c1f265a70008a5f2e813531e`, from
+`https://raw.githubusercontent.com/ethereum/go-ethereum/<commit>/core/vm/testdata/precompiles/<file>`.
+License: LGPL-3.0, as above. The files are stored unmodified.
+
+| File | Vectors | SHA-256 |
+| --- | ---: | --- |
+| `blsG1Add.json` | 112 | `5422535e26e76c5ce11b463db4efb8031ced35e18062348a6a63bd392c555cac` |
+| `fail-blsG1Add.json` | 6 | `240555c02a269e381af81fc58cca0e4a36ef186938d8e994a56da0fd2f9a2ad1` |
+| `blsPairing.json` | 106 | `163ca9fe1345bd310afe399350b008e2e649e2e0539caca5fb4e7281e1896f85` |
+| `fail-blsPairing.json` | 9 | `438333fb984ac7adef12bfad2d797f32d7c2480f8eaacf21bed16ae22453bf79` |
+
+`tools/bls12381_vectors.py` decodes the 64-byte field words and writes
+`reports/data/followup-bls12381-vectors.tsv`.
+
+## Corpus expansion sources (2026-12-08)
+
+Added for the [corpus expansion](../reports/CORPUS-EXPANSION.md). All files are stored unmodified.
+
+| File | Source | Revision | License | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `rsa/rsa_pss_2048_sha256_mgf1_32_test.json` | Project Wycheproof RSASSA-PSS vectors (generatorVersion 0.8r12), as shipped in `https://github.com/apple/swift-crypto/blob/47d3869a7291f085c1fb9fb1e6d3b97a793f45c6/Tests/CryptoExtrasVectors/rsa_pss_2048_sha256_mgf1_32_test.json` | swift-crypto 4.5.1, commit `47d3869a7291f085c1fb9fb1e6d3b97a793f45c6` (copied from a local SwiftPM checkout of that commit) | Apache-2.0 (Wycheproof and swift-crypto) | `851ec4914bc2330b21b98416d650a1a5f409760c02b094e21001cad43ca35777` |
+| `pq-params/mayo-c_include_mayo_constants.h` | `https://github.com/PQCMayo/MAYO-C/blob/eb67d6afa1fa58c1f1cd56de39782531831a60d4/include/mayo_constants.h` | MAYO-C `main` at `eb67d6afa1fa58c1f1cd56de39782531831a60d4` | Apache-2.0 | `912d6a36a75134f9a332927417bb2099c09f480c6edfaf179316a87bc446d03a` |
+| `pq-params/pqov_src_params.h` | `https://github.com/pqov/pqov/blob/7409e038d2bee2e92fed54f2566a0feb93a2cb25/src/params.h` | pqov `main` at `7409e038d2bee2e92fed54f2566a0feb93a2cb25` | CC0-1.0 or Apache-2.0 | `37246e6fb555f600df1d0865a60a8ad5c60cd8c7331103e0f81c9a827cdfe919` |
+| `lightning/03-transactions.md` | `https://github.com/lightning/bolts/blob/191462825ae341f0a27098765c075f01ca9bc6c2/03-transactions.md` | bolts `master` at `191462825ae341f0a27098765c075f01ca9bc6c2` | CC-BY-4.0 | `27ffbf1ae436f257bff3f255b4d1e4d4bbf8597fb1e2533d7ff9b66f4fe38d43` |
+| `lightning/07-routing-gossip.md` | same repository, `07-routing-gossip.md` | same commit | CC-BY-4.0 | `4b7cb122c9ba5c065d779671b52b9d2ec6be18cf34dddd046a8714a12af4a5c8` |
+| `lightning/11-payment-encoding.md` | same repository, `11-payment-encoding.md` | same commit | CC-BY-4.0 | `c659da1bc08091f7fe691cd4ce661e578dfbe1f77a0b9cd9c53d1839010ae029` |
+
+The PQ parameter headers are used only for parameter values (n, m, o, k, q) in
+the UOV and MAYO ESTIMATE rows.

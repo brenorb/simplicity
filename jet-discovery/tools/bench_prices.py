@@ -212,7 +212,7 @@ def main():
     for f in fits:
         print('fit change:', f)
     for r in ranking:
-        print(f"{r['rank']:>2} {r['family']:28s} score={float(r['score']):>14,.1f} frozen_rank={r['frozen_rank']}")
+        print(f"{r['rank']:>2} {r['family']:28s} score={float(r['score']):>14,.1f} baseline_rank={r['baseline_rank']}")
 
 
 def fit_changes(new_prices, frozen):
@@ -241,7 +241,7 @@ def context(classification):
 
 
 def rescore(new_prices, frozen):
-    """First-order re-scoring with the frozen ranking policy.
+    """First-order re-scoring of the original cohort with the current impact policy.
 
     For each frozen isolated row, the repriced bound is
       isolated + occurrences * (new price - frozen price),
@@ -252,8 +252,10 @@ def rescore(new_prices, frozen):
     frozen saving.
     """
     classes = json.loads((DATA / 'corpus-classification.json').read_text())
-    policy = json.loads((DATA / 'candidate-ranking-policy.json').read_text())
-    frozen_rank = {r['family']: i + 1 for i, r in enumerate(json.loads((DATA / 'candidate-ranking.json').read_text()))}
+    policy = json.loads((DATA / 'impact/policy.json').read_text())
+    baseline = json.loads((DATA / 'candidate-ranking.json').read_text())
+    baseline.sort(key=lambda r: (-Decimal(r['weighted_saving_wu']) * r['generality'], r['family']))
+    baseline_rank = {r['family']: i + 1 for i, r in enumerate(baseline)}
     cands = policy['candidates']
     selected = collections.defaultdict(dict)
     for r in csv.DictReader((DATA / 'candidate-impact.tsv').open(), delimiter='\t'):
@@ -268,13 +270,13 @@ def rescore(new_prices, frozen):
         if old is None or saving > old[0]:
             selected[family][group] = (saving, context(classes[r['program']]))
     out = []
-    for family in sorted({c['family'] for c in cands.values()}):
+    for family in sorted(baseline_rank):
         rule = next(c for c in cands.values() if c['family'] == family)
         weighted = sum(Decimal(sv) * Decimal(str(policy['context_weights'][ctx])) for sv, ctx in selected[family].values())
         out.append(dict(family=family, groups=len(selected[family]),
                         weighted_saving_wu=str(weighted / 1000),
-                        score=str(weighted * rule['generality'] / rule['burden'] / 1000),
-                        frozen_rank=frozen_rank.get(family)))
+                        score=str(weighted * rule['generality'] / 1000),
+                        baseline_rank=baseline_rank.get(family)))
     out.sort(key=lambda r: Decimal(r['score']), reverse=True)
     for i, r in enumerate(out):
         r['rank'] = i + 1

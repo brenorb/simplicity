@@ -1,0 +1,23 @@
+program	kind	low_wu	high_wu	low_share	high_share	fits	formula
+ml-dsa-44-full	range	268337	274481	0.0671	0.0686	yes	9 NTTs x 13237 + 5120 pointwise products x 12.9 + 10 Keccak permutations x 8097 + 1024 coefficient checks x 2..8 WU; expanded A and NTT(t1) as policy constants
+ml-dsa-44-full (keccak_f1600 candidate)	range	220410	226554	0.0551	0.0566	yes	as above with Keccak at the what-if price (3305 per permutation)
+falcon-512-full	range	167955	180243	0.0420	0.0451	yes	measured core 66598 + HashToPoint 11 Keccak permutations x 8097 + decompression 512 x 24 bit steps x 1..2 WU
+uov-Ip (GF(256), n=119, m=45)	lower_bound	11922800	11922800	2.9807	2.9807	no	7140 monomials x 35.37 + 321300 multiply-accumulates x 36.32; hashing and key handling excluded
+uov-Ip (GF(256), n=119, m=45) (gf_mul candidate)	lower_bound	504255	504255	0.1261	0.1261	yes	same counts with the product as a Multiply8-priced jet: 0.604 and 1.556 per step
+uov-Is (GF(16), n=160, m=64)	lower_bound	14409693	14409693	3.6024	3.6024	no	12880 monomials x 10.61 + 824320 multiply-accumulates x 17.32; hashing and key handling excluded
+uov-Is (GF(16), n=160, m=64) (gf_mul candidate)	lower_bound	1290421	1290421	0.3226	0.3226	yes	same counts with the product as a Multiply8-priced jet: 0.604 and 1.556 per step
+mayo-1	range	54244432	66434192	13.5609	16.6083	no	3132800 + up to 704000 GF(16) multiply-accumulates x 17.32; expanded public key as policy constants
+mayo-1 (gf_mul candidate)	range	4874637	5970061	1.2186	1.4925	no	same counts at 1.556 per multiply-accumulate; still above BUDGET_MAX, so an m-lane vector jet is needed
+wesolowski-vdf-full (2048-bit, 128-bit l)	range	2266348	3053606	0.5666	0.7634	yes	pi^l x^r: 128 squarings + 32 window products + 30 table entries (190) .. binary worst case (256) hinted modmuls x 11928; hash-to-prime certificate and r = 2^T mod l excluded (128-bit arithmetic)
+rsa-accumulator-update (direct, 256-bit prime)	range	3984001	6107211	0.9960	1.5268	depends	A^x: 256 squarings + 64 window products + 14 table entries (334) .. binary worst case (512) x 11928
+rsa-accumulator-update (Wesolowski PoE)	range	2266348	3053606	0.5666	0.7634	yes	Q^l A^(x mod l) with a 128-bit l, as the VDF row
+ecvrf-p256-sswu	range	20120397	22132437	5.0300	5.5330	no	2 P-256 double-scalar multiplications at the cost of one ECDSA verify (10060198) each, +0..10% for SSWU, sqrt and hashing
+ecvrf-p256-sswu (P-256 candidates)	range	1630737	1793811	0.4077	0.4484	yes	same with the registered P-256 candidates (815369 per ECDSA)
+bulletproof-range-64	lower_bound	11572	11572	0.0029	0.0029	yes	147 scale + gej_add (73.548 + 3.0) + 384 scalar products + transcript; generators as policy constants
+bulletproof-confidential-pool (2 outputs, aggregated)	lower_bound	21914	21914	0.0055	0.0055	yes	aggregated proof for 2 x 64-bit outputs: MSM of 4n + 2 log2(2n) + 7 points; balance check is gej additions
+bitcoin-monero-complete-swap (cross-curve DLEQ)	lower_bound	1474564176	1474564176	368.6364	368.6364	no	252 bits x (2 secp256k1 linear combinations + 2 Ed25519 double-scalar multiplications at one Ed25519 verify each, 2925637)
+bitcoin-monero-complete-swap (Ed25519 candidates)	lower_bound	281110900	281110900	70.2768	70.2768	no	same with the registered Ed25519 candidates (557674 per verify)
+app-bolt11-invoice-client	range	11395	24470	0.0028	0.0061	yes	bech32 step 18.8 x 600 (largest example) .. 1023 characters, + ECDSA recovery jets (~105) + up to 5 WU per character of tagged-field parsing
+app-bolt7-funding-gossip-client (channel_announcement)	lower_bound	987	987	0.0002	0.0002	yes	4 secp256k1 ECDSA verifies x 245 (corpus xchain-secp256k1-ecdsa) + 7 SHA-256 compressions (double hash of the message, P2WSH of the funding script); feature-bit parsing and the funding-tx lookup excluded
+app-bip324-v2-packet-client (64-byte packet)	lower_bound	29661	29661	0.0074	0.0074	yes	3 ChaCha20 blocks x 2259 (length key, Poly1305 key, data) + Poly1305 (22775, corpus bound) + ElligatorSwift decode (2 sqrt) + x-only ECDH (scale) + HKDF (~20 compressions)
+app-taproot-assets-transfer-client (MS-SMT proof only)	lower_bound	1160	1160	0.0003	0.0003	yes	256 levels x (2 compressions of a 72-byte node + sum overflow check ~3 WU); anchor tx, split commitment and TLV parsing excluded
