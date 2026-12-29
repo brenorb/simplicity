@@ -43,6 +43,26 @@ def main():
     assert coverage.condition_properties(hashed) == ("empty_script_digest_unique",)
     assert coverage.condition_properties("memcpy_model") == ()
     rows = coverage.inventory()
+    reviews = coverage.reviews()
+    pilot = coverage.VERIFY
+    indexed = {r["function"]: r for r in coverage.fidelity(rows, reviews)}
+    assert indexed[pilot]["fidelity"] == "canonical-in-scope"
+    assert indexed["simplicity_bitcoin_fee"]["fidelity"] == "restricted"
+    raw = "simplicity_bitcoin_input_script_hash"
+    assert "raw projection" in indexed[raw]["cache"]
+    assert indexed[raw]["fidelity"] != "canonical-in-scope"
+    assert indexed["simplicity_total_fee"]["fidelity"] == "conditional"
+    assert indexed["simplicity_gej_ge_add_ex"]["fidelity"] == "restricted"
+    for key, value in [("program", "Programs.Bit.not"), ("domain", "true-only"),
+                       ("cache", ""), ("dependencies", "none"),
+                       ("proof", "C.jet_verify_layout.eval_verify_layout")]:
+        changed = {pilot: {**reviews[pilot], key: value}}
+        rejects(lambda: coverage.fidelity(rows, changed),
+                "final theorem" if key == "proof" else "unreviewed " + key)
+    rejects(lambda: coverage.fidelity(rows, {}), "missing")
+    rejects(lambda: coverage.fidelity(rows, {**reviews, raw: {"cache": ""}}), "unreviewed")
+    changed = [{**indexed[pilot], "condition": "memcpy_model"}]
+    rejects(lambda: coverage.fidelity(changed, reviews), "premises changed")
     # Even with a theorem registered for every other row, an input-restricted
     # mismatch theorem must not make the all-input completion gate succeed.
     complete = {"proof": "C.example.whole_jet", "condition": ""}

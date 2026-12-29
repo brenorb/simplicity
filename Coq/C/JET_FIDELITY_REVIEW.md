@@ -10,6 +10,68 @@ The implementation/configuration target is fixed in `JET_TARGET.md` and
 certificate. This review records corrected differences and the remaining chains required
 before experimental support can count as final equivalence coverage.
 
+## Per-declaration review ledger
+
+Run from the repository root.
+
+    python3 Coq/jet-coverage.py --csv
+    python3 Coq/test-jet-coverage.py
+    bash Coq/check-jets.sh --accept --jets=simplicity_verify
+    python3 Coq/jet-coverage.py --require-canonical
+
+The last command must fail while any declaration lacks reviewed correspondence.
+The normal acceptance path validates the ledger and its negative fixtures even
+for partial coverage. A scoped pass checks only the selected proof closure.
+The CSV reports one row per declaration. Read the condition and divergence
+columns alongside fidelity. Model entries establish execution against a port.
+Restricted entries have a known exclusion or await Bitcoin domain review.
+Conditional entries retain explicit premises even if other restrictions apply.
+See each theorem in C/snapshots/<module>.contracts and its dependencies in
+C/snapshots/<module>.assumptions. Public theorems outside final entries include
+supporting results. Neither their count nor --require-complete measures the
+every-jet canonical objective.
+
+Before accepting a new snapshot, inspect the theorem, definitions and axiom
+diffs. Trace the canonical source, types, full domain, global environment,
+representation, caches and framing. Record evidence here, bind the reviewed
+inputs and exact row in jet-coverage.py and jet_fidelity.tsv, and add mutation
+tests. Regenerating snapshots alone cannot promote an entry. Run the unchanged
+source, kernel, snapshot and AST checks. An unreviewed port stays in inventory.
+Text comparisons detect drift. Correspondence across languages here relies on
+manual review.
+
+### Verify
+
+The C and Haskell revision in jet_fidelity.tsv is frozen by jet_source_target.tsv.
+See [JET_TARGET.md](JET_TARGET.md) for configuration and AST regeneration.
+C/jets.c simplicity_verify returns readBit on the source, ignoring destination
+and environment. Both applications register VERIFY. The normalized target
+is f_simplicity_verify in C/jets.v, CompCert 3.14, little-endian standard ABI.
+
+Haskell/Core/Simplicity/CoreJets.hs maps WordJet Verify (Bit to unit) to
+Prog.verify. Programs/Bit.hs expands verify to assert iden. Pair iden with
+unit and compose with assertr cmrFail0 oh. Term/Core.hs defines oh as take
+iden and fail0 with two zero hashes. MerkleRoot/Impl.hs takes the commitment
+root of that unit-to-unit failure. C/jet_assertion_spec.v uses these same
+combinators, zero words and commitment algebra. verify_spec_option checks
+both inputs. False gives None and true gives Some tt.
+
+C/jet_verify_layout.v verify_local_spec instantiates C/jet_partial.v
+jet_partial_local_spec with this option interpretation. Its scope requires
+a valid aligned source frame, represented input cells, bounded cursor and
+a writable zero-bit output frame. The global environment is ge0, the caller
+environment arbitrary. No cache or dispatch premise is needed. Clight
+execution has empty trace and returns zero on failure or one on success.
+Success preserves the prefix and the unit output cursor. The specified
+memory footprint bound holds on both paths. This covers the local call,
+excluding dispatch, native compilation and creation of valid frames.
+
+The reviewed assumption snapshot lists ClassicalDedekindReals.sig_forall_dec,
+ClassicalDedekindReals.sig_not_dec, Classical_Prop.classic,
+Events.external_functions_sem, Events.inline_assembly_sem and
+FunctionalExtensionality.functional_extensionality_dep. Any change to that
+snapshot, contract, port or reviewed execution files requires renewed review.
+
 ## Verified target correction
 
 The added `copyWords` helper is absent from C and all four regenerated ASTs.

@@ -7,6 +7,7 @@ declaration, including missing proofs, unregistered jets and legacy names.
 """
 import argparse
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -806,15 +807,99 @@ def proof_roots(jets, names):
             for proof in (rows[name]["proof"], rows[name].get("divergence_proof", "")) if proof}
 
 
+# Canonical credit is opt-in. A review binds an exact target, interpretation,
+# execution theorem and reviewed snapshots. See C/JET_FIDELITY_REVIEW.md.
+VERIFY = "simplicity_verify"
+REVIEWED = {
+    VERIFY: dict(
+        program="CoreJets.Verify/Programs.Bit.verify",
+        revision="e3b670103101108faa238df012676ff5d8b77cf9",
+        target="C/jets.c:x86_64-linux-gnu:LP64:C/jets.v",
+        port="C.jet_assertion_spec.verify_spec:Bit->Unit",
+        domain="both-bits:jet_partial_local_spec:ge0:valid-frames",
+        interpretation="verify_spec_option:option_Monad_Zero",
+        cache="arbitrary-env:unused",
+        dependencies="C.jet_verify_layout.assumptions",
+        proof="C.jet_verify_layout.verify_local_spec",
+    )
+}
+REVIEW_INPUTS = {
+    "jet_source_target.tsv": "e08f743a9e10f532958120530ba7b419b90fec4daf69fed347ec8ccde61d5d3b",
+    "jets.v": "093bf037b96c2a16f2eafb8401301a469e7c9f4c50ea9a8492f1c163d2a4cd88",
+    "jet_assertion_spec.v": "20a8760a1f2fc287bd858344983042b64929da08c75ba40d92bd24c887b01a1e",
+    "jet_partial.v": "119a26ea9d7a80733494dd1d93af17941b6edaa2fac20b36f80fdfb0da80176a",
+    "jet_verify_layout.v": "6d2c2472fc6b392a0d3211f63d739c62c8729c21782ecd3281469456c2c8af19",
+    "snapshots/C.jet_verify_layout.contracts": "98d711f8b4f7af3c68608afb10ce9229e769f96f08c5e8ac653680ce1da5af44",
+    "snapshots/C.jet_verify_layout.assumptions": "d3e0bd8ece98ac4f616df46b02baf8ce34388922d86e0d429676c626855bbf0a",
+}
+
+
+def reviews():
+    for path, expected in REVIEW_INPUTS.items():
+        if hashlib.sha256((COQ / "C" / path).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"renew fidelity review for {path}")
+    fields = tuple(REVIEWED[VERIFY])
+    entries = {}
+    for name, *values in records(COQ / "C/jet_fidelity.tsv", len(fields) + 1):
+        if name in entries:
+            raise ValueError(f"duplicate fidelity review for {name}")
+        entries[name] = dict(zip(fields, values))
+    return entries
+
+
+def fidelity(jets, entries):
+    if entries.keys() != REVIEWED.keys() or entries.keys() - {j["function"] for j in jets}:
+        raise ValueError("missing or unreviewed canonical claim")
+    result = []
+    for row in jets:
+        name, proof, condition = row["function"], row["proof"], row["condition"]
+        details = dict.fromkeys(REVIEWED[VERIFY], "unreviewed")
+        details.pop("proof")
+        if proof:
+            details["dependencies"] = proof.rsplit(".", 1)[0] + ".assumptions"
+        if row["family"] == "bitcoin":
+            details["domain"] = "Bitcoin representation and amount/count bounds require per-jet review"
+            details["cache"] = ("raw projection required; caller construction outside scope"
+                                if ".jet_bitcoin_raw_jets." in proof else
+                                "no blanket correspondence for environment caches")
+        if name in entries:
+            record = entries[name]
+            if condition or row["divergence_proof"] or record["proof"] != proof:
+                raise ValueError(f"{name}: final theorem or premises changed")
+            for key, value in REVIEWED[name].items():
+                if record.get(key) != value:
+                    raise ValueError(f"{name}: unreviewed {key}")
+            details.update(record)
+            state = "canonical-in-scope"
+        elif not proof:
+            state = "divergence" if row["divergence_proof"] else "missing"
+        elif condition == "reported_mismatch":
+            state = "restricted"
+        elif condition:
+            state = "conditional"
+        elif row["family"] == "bitcoin":
+            state = "restricted"
+        else:
+            state = "model"
+        result.append({**row, **details, "fidelity": state})
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", action="store_true", help="list every jet, including all missing proofs")
     parser.add_argument("--require-complete", action="store_true",
                         help="fail if any declared jet lacks a final equivalence or divergence proof")
+    parser.add_argument("--require-canonical", action="store_true",
+                        help="also require reviewed canonical correspondence for every declaration")
     args = parser.parse_args()
     try:
         jets = inventory()
         property_conditions(jets)
+        jets = fidelity(jets, reviews())
+        states = Counter(row["fidelity"] for row in jets)
+        public = records(COQ / "C/jet_public_theorems.txt", 2)
+        finals = {row[key] for row in jets for key in ("proof", "divergence_proof") if row[key]}
     except (ValueError, OSError) as error:
         sys.exit(str(error))
     if args.csv:
@@ -844,7 +929,15 @@ def main():
         by_model = {model: sum(model in condition_models(row["condition"]) for row in jets) for model in LIBRARY_MODELS}
         reported = [row for row in jets if row["condition"] == "reported_mismatch"]
         unregistered = sum(not row["registrations"] for row in jets)
-        print(f"total: {len(jets) - missing}/{len(jets)}; remaining: {missing}; unregistered declarations: {unregistered}")
+        print(f"Registered modules: {len({m for m, _ in public})}; public theorems: {len(public)}; "
+              f"outside final entries: {len({'.'.join(p) for p in public} - finals)}.")
+        print("Fidelity: " + ", ".join(f"{n} {s}" for s, n in sorted(states.items())))
+        print("Canonical scope: valid frames, ge0, both bits, unused environment for Verify. "
+              "Dependencies: C/snapshots/C.jet_verify_layout.assumptions. "
+              "Bitcoin: domain bounds and cache construction are not certified globally. See --csv.")
+        print(f"Canonical objective: {states['canonical-in-scope']}/{len(jets)} "
+              + ("complete" if states["canonical-in-scope"] == len(jets) else "incomplete"))
+        print(f"Proof inventory: {len(jets) - missing}/{len(jets)}; remaining: {missing}; unregistered declarations: {unregistered}")
         print(f"Equivalence entries: {len(jets) - missing_equivalence}; divergence proofs: {divergent}.")
         print(f"Of the equivalence entries: {len(jets) - missing_equivalence - conditional - len(hash_conditional)} without an extra premise, "
               f"{conditional} conditional on an explicit library model ("
@@ -866,6 +959,8 @@ def main():
             print(f"CONDITIONAL on {entry['property']} (mismatch reported, not corrected): {name}: "
                   f"{entry['summary']}; exact reduction {entry['module']}.{entry['theorem']} ({entry['report']})")
         print("Scope: public jet declarations in all three C headers. Proof validity requires check-jets.sh.")
+    if args.require_canonical and states["canonical-in-scope"] != len(jets):
+        sys.exit("Every-jet canonical correspondence is incomplete.")
     if args.require_complete and missing_proofs(jets):
         sys.exit("Every-jet proof coverage is incomplete: declared C jets lack final equivalence or divergence proofs.")
 
