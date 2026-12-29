@@ -1,0 +1,53 @@
+### C.jet_bitcoin_cache_consistency.cache_agrees_on_primitives
+cache_agrees_on_primitives
+     : forall (raw : jet_bitcoin_raw_env.raw_bitcoin_environment) (cached : jet_bitcoin_ext_prim.ext_environment)
+         (_ : cache_corresponds raw cached) (A B : Ty.Ty) (p : jet_bitcoin_ext_prim.BitcoinExt.t A B)
+         (a : Ty.tySem A),
+       @eq (option (Ty.tySem B)) (@jet_bitcoin_ext_prim.BitcoinExt.sem A B p a cached)
+         (@jet_bitcoin_raw_env.raw_ext_sem A B p a raw)
+### C.jet_bitcoin_cache_consistency.cache_rejects_wrong_hash
+cache_rejects_wrong_hash
+     : forall (raw : jet_bitcoin_raw_env.raw_bitcoin_environment) (cached : jet_bitcoin_ext_prim.ext_environment)
+         (_ : or
+                (not
+                   (@eq Digest.hash256 (jet_bitcoin_ext_prim.extTxid cached)
+                      (jet_bitcoin_raw_env.raw_transaction_id raw)))
+                (or
+                   (not
+                      (@eq (list Digest.hash256) (jet_bitcoin_ext_prim.extInScriptHash cached)
+                         (@List.map jet_bitcoin_raw_env.raw_input_data Digest.hash256
+                            (fun i : jet_bitcoin_raw_env.raw_input_data =>
+                             Digest.byteStringHash (jet_bitcoin_raw_env.raw_redeemed_script i))
+                            (jet_bitcoin_raw_env.raw_inputs raw))))
+                   (or
+                      (not
+                         (@eq (list (option Digest.hash256)) (jet_bitcoin_ext_prim.extInAnnexHash cached)
+                            (@List.map jet_bitcoin_raw_env.raw_input_data (option Digest.hash256)
+                               (fun i : jet_bitcoin_raw_env.raw_input_data =>
+                                @option_map (list Integers.Byte.int) Digest.hash256 Digest.byteStringHash
+                                  (jet_bitcoin_raw_env.raw_annex i)) (jet_bitcoin_raw_env.raw_inputs raw))))
+                      (not
+                         (@eq (list Digest.hash256) (jet_bitcoin_ext_prim.extInScriptSigHash cached)
+                            (@List.map jet_bitcoin_raw_env.raw_input_data Digest.hash256
+                               (fun i : jet_bitcoin_raw_env.raw_input_data =>
+                                Digest.byteStringHash (jet_bitcoin_raw_env.raw_script_sig i))
+                               (jet_bitcoin_raw_env.raw_inputs raw))))))), not (cache_corresponds raw cached)
+### C.jet_bitcoin_cache_consistency.projected_cache_corresponds
+projected_cache_corresponds
+     : forall (raw : jet_bitcoin_raw_env.raw_bitcoin_environment)
+         (Hpath : le (@length Digest.hash256 (jet_bitcoin_raw_env.raw_tap_path raw))
+                    (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (...))))))))))))))))))))))),
+       cache_corresponds raw (jet_bitcoin_raw_env.project_raw_environment raw Hpath)
+### C.jet_bitcoin_cache_consistency.cache_corresponds
+cache_corresponds =
+fun (raw : jet_bitcoin_raw_env.raw_bitcoin_environment) (cached : jet_bitcoin_ext_prim.ext_environment) =>
+@ex
+  (le (@length Digest.hash256 (jet_bitcoin_raw_env.raw_tap_path raw))
+     (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S ...))))))))))))))))))))))
+  (fun
+     Hpath : le (@length Digest.hash256 (jet_bitcoin_raw_env.raw_tap_path raw))
+               (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (...)))))))))))))))))))) =>
+   @eq jet_bitcoin_ext_prim.ext_environment cached (jet_bitcoin_raw_env.project_raw_environment raw Hpath))
+     : forall (_ : jet_bitcoin_raw_env.raw_bitcoin_environment) (_ : jet_bitcoin_ext_prim.ext_environment), Prop
+
+Arguments cache_corresponds raw cached

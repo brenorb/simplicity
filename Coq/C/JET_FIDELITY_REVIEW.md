@@ -67,6 +67,49 @@ not establish canonical equivalence.
 
 ## Extended Bitcoin primitive semantics
 
+### Current cache boundary
+
+The transaction ID, indexed script, scriptSig and annex getters and their
+three current-input counterparts in [the registry](jet_coverage.tsv) use
+[raw-data contracts](jet_bitcoin_raw_jets.v). The earlier extended getters
+are intermediate results. The historical registration counts below predate
+the annex and nullable tappath registrations.
+
+[Cache consistency](jet_bitcoin_cache_consistency.v) names the exact relation
+between an independently supplied logical cache and one particular raw
+transaction. A mismatch in any of the four hash fields refutes the relation,
+even if the lengths agree. The projection supplies a witness and the
+interpretation theorem covers every BitcoinExt primitive. It requires no
+assumption about uniqueness of hash preimages.
+
+For transaction_id, [the serializer](jet_bitcoin_raw_env.v) follows
+[putNoWitnessTx and txid](../../Haskell/Bitcoin/Simplicity/Bitcoin/DataTypes.hs#L294-L322).
+It encodes version, CompactSize input count, outpoints, length-prefixed
+scriptSigs and sequences, output count, values and length-prefixed scripts,
+then lock time. The transaction ID hashes the resulting non-witness bytes
+twice. The script and optional annex computations follow
+[the input primitives](../../Haskell/Bitcoin/Simplicity/Bitcoin/Primitive.hs#L146-L158).
+This source comparison does not establish language equivalence by itself.
+
+At the physical boundary, raw_env_rep uses that very projection. The
+[getter representation](jet_bitcoin_hash_getter_local.v) requires the eight
+words at transaction offset 400 to encode the projected ID before execution.
+[The constructor](../../C/bitcoin/env.c#L103) copies the caller's ID. Nothing
+here proves that an arbitrary caller computed it correctly. The frozen base
+transaction restrictions and the projection's 128-node path bound remain.
+No new jet is counted by these three supporting theorems.
+
+Recheck from the root with the pinned toolchain:
+
+    JET_TARGETS=C/jet_bitcoin_cache_consistency.vo bash Coq/build-jets.sh
+    bash Coq/build-jets.sh --coqchk -bytecode-compiler yes -silent -o C.jet_bitcoin_cache_consistency
+    scope=$(mktemp)
+    echo C.jet_bitcoin_cache_consistency > "$scope"
+    JET_ONLY_MODULES="$scope" bash Coq/audit-jet-contracts.sh
+    JET_ONLY_MODULES="$scope" bash Coq/audit-jet-assumptions.sh
+
+### Earlier review
+
 The free cached-hash interface in `jet_bitcoin_ext_prim.v` is retained as an
 auxiliary representation. `jet_bitcoin_raw_env.v` now defines the raw input
 scripts/annexes/scriptSigs, tap fields and non-witness transaction serialization.
