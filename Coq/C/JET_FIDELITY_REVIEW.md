@@ -10,6 +10,37 @@ The implementation/configuration target is fixed in `JET_TARGET.md` and
 certificate. This review records corrected differences and the remaining chains required
 before experimental support can count as final equivalence coverage.
 
+## Bitcoin amount and count projection
+
+At revision 1c15bdef, [primEnv](../../Haskell/Bitcoin/Simplicity/Bitcoin/Primitive.hs#L99-L106)
+requires the current index to exist. Its [two indexed value operations](../../Haskell/Bitcoin/Simplicity/Bitcoin/Primitive.hs#L147-L152)
+return Word64 values. Project each vector in order to those words. Other
+fields, including tap data, are unobserved by these programs. The
+[raw C interface](../../C/include/simplicity/bitcoin/env.h#L49-L55)
+stores both counts in uint32_t. A vector with 2^32 entries cannot be
+represented there. No assumption about monetary range, fee sign, nonempty
+outputs or absence of carry is needed for this projection.
+
+[The additional contracts](jet_bitcoin_fee_values.v) execute the three
+existing Clight bodies with the original layout and frame conditions.
+Both count specs run firstFail over the indexed values. The fee spec runs
+both sums and subtracts output from input modulo 2^64. The representation
+requires the two corresponding modular sums in memory, as accumulated by
+[env.c](../../C/bitcoin/env.c#L115-L154). It is constructible for every
+environment in this projection. This does not verify the allocator, model
+the rest of the transaction, or replace the restricted registered theorems.
+The five examples cover positive and negative differences, zero outputs,
+the top bit and a carry. Coverage of other Bitcoin jets remains restricted.
+
+Reproduce these additional checks from the root with the pinned dependencies.
+
+    JET_TARGETS=C/jet_bitcoin_fee_values.vo bash Coq/build-jets.sh
+    bash Coq/build-jets.sh --coqchk -bytecode-compiler yes -silent -o C.jet_bitcoin_fee_values
+    scope=$(mktemp)
+    echo C.jet_bitcoin_fee_values > "$scope"
+    JET_ONLY_MODULES="$scope" bash Coq/audit-jet-contracts.sh
+    JET_ONLY_MODULES="$scope" bash Coq/audit-jet-assumptions.sh
+
 ## Verified target correction
 
 The added `copyWords` helper is absent from C and all four regenerated ASTs.
