@@ -1,0 +1,203 @@
+### C.jet_bitcoin_fee_values.amount_fee_value
+amount_fee_value
+     : forall e : amount_environment,
+       @eq (Monad.CIMonad.domain Option.option_CIMonad (Ty.tySem (Word.Word (S (S (S (S (S (S O)))))))))
+         (amount_fee tt e)
+         (@Some (Ty.tySem (Word.Word (S (S (S (S (S (S O))))))))
+            (jet_bitcoin_totals_spec.fw6
+               (BinInt.Z.sub (amount_total (amount_inputs e)) (amount_total (amount_outputs e)))))
+### C.jet_bitcoin_fee_values.amount_fee_local_spec
+amount_fee_local_spec
+     : jet_application_sep.application_jet_local_spec_sep jets_bitcoin.f_simplicity_bitcoin_fee
+         jet_bitcoin_linkage.bitcoin_ge amount_environment Ty.Unit (Word.Word (S (S (S (S (S (S O))))))) amount_fee_rep
+         amount_fee
+### C.jet_bitcoin_fee_values.amount_fee_constructible
+amount_fee_constructible
+     : forall e : amount_environment,
+       @ex Memory.Mem.mem
+         (fun m : Memory.Mem.mem =>
+          @ex Values.val
+            (fun env : Values.val =>
+             @ex (list (prod (prod Values.block BinNums.Z) BinNums.Z))
+               (fun fp : list (prod (prod Values.block BinNums.Z) BinNums.Z) =>
+                and (amount_fee_rep m env e fp)
+                  (@List.Forall (prod (prod Values.block BinNums.Z) BinNums.Z)
+                     (fun pat : prod (prod Values.block BinNums.Z) BinNums.Z =>
+                      match pat return Prop with
+                      | pair y _ => match y return Prop with
+                                    | pair b _ => Memory.Mem.valid_block m b
+                                    end
+                      end) fp))))
+### C.jet_bitcoin_fee_values.amount_inputs_local_spec
+amount_inputs_local_spec
+     : jet_application_contract.application_jet_local_spec jets_bitcoin.f_simplicity_bitcoin_num_inputs
+         jet_bitcoin_linkage.bitcoin_ge amount_environment Ty.Unit (Word.Word (S (S (S (S (S O)))))) amount_inputs_rep
+         (amount_count amount_inputs)
+### C.jet_bitcoin_fee_values.amount_outputs_local_spec
+amount_outputs_local_spec
+     : jet_application_contract.application_jet_local_spec jets_bitcoin.f_simplicity_bitcoin_num_outputs
+         jet_bitcoin_linkage.bitcoin_ge amount_environment Ty.Unit (Word.Word (S (S (S (S (S O)))))) amount_outputs_rep
+         (amount_count amount_outputs)
+### C.jet_bitcoin_fee_values.amount_total
+amount_total =
+fun xs : list Integers.Int64.int =>
+@List.fold_right BinNums.Z BinNums.Z BinInt.Z.add BinNums.Z0
+  (@List.map Integers.Int64.int BinNums.Z Integers.Int64.unsigned xs)
+     : forall _ : list Integers.Int64.int, BinNums.Z
+
+Arguments amount_total xs%list_scope
+### C.jet_bitcoin_fee_values.amount_op
+amount_op =
+fun (get : forall _ : amount_environment, list Integers.Int64.int) (w : Ty.tySem (Word.Word (S (S (S (S (S O)))))))
+  (e : amount_environment) =>
+@jet_firstFail_list.indexed_list_primitive (S (S (S (S (S O))))) Integers.Int64.int
+  (Word.Word (S (S (S (S (S (S O))))))) (get e)
+  (fun x : Integers.Int64.int => jet_bitcoin_totals_spec.fw6 (Integers.Int64.unsigned x)) w
+     : forall _ : forall _ : amount_environment, list Integers.Int64.int,
+       Alg.Core.domain (Alg.CoreSem (Reader.ReaderT_CIMonad amount_environment Option.option_CIMonad))
+         (Word.Word (S (S (S (S (S O)))))) (Ty.Sum Ty.Unit (Word.Word (S (S (S (S (S (S O))))))))
+
+Arguments amount_op get%function_scope _ _
+### C.jet_bitcoin_fee_values.amount_fee
+amount_fee =
+@jet_bitcoin_fee_spec.fee_program (Alg.CoreSem (Reader.ReaderT_CIMonad amount_environment Option.option_CIMonad))
+  (@jet_bitcoin_totals_spec.total_program
+     (Alg.CoreSem (Reader.ReaderT_CIMonad amount_environment Option.option_CIMonad)) (amount_op amount_inputs))
+  (@jet_bitcoin_totals_spec.total_program
+     (Alg.CoreSem (Reader.ReaderT_CIMonad amount_environment Option.option_CIMonad)) (amount_op amount_outputs))
+     : Alg.Core.domain (Alg.CoreSem (Reader.ReaderT_CIMonad amount_environment Option.option_CIMonad)) Ty.Unit
+         (Word.Word (S (S (S (S (S (S O)))))))
+### C.jet_bitcoin_fee_values.amount_fee_rep
+amount_fee_rep =
+fun (m : Memory.Mem.mem) (env : Values.val) (environment : amount_environment)
+  (fp : list (prod (prod Values.block BinNums.Z) BinNums.Z)) =>
+@ex Values.block
+  (fun be : Values.block =>
+   @ex BinNums.Z
+     (fun ebase : BinNums.Z =>
+      @ex Values.block
+        (fun bt : Values.block =>
+         @ex BinNums.Z
+           (fun tbase : BinNums.Z =>
+            @ex Integers.Int64.int
+              (fun vi : Integers.Int64.int =>
+               @ex Integers.Int64.int
+                 (fun vo : Integers.Int64.int =>
+                  and (@eq Values.val env (Values.Vptr be (Integers.Ptrofs.repr ebase)))
+                    (and (BinInt.Z.le BinNums.Z0 ebase)
+                       (and
+                          (BinInt.Z.le
+                             (BinInt.Z.add ebase
+                                (BinNums.Zpos
+                                   (BinNums.xO (BinNums.xO (BinNums.xO (BinNums.xI (BinNums.xI BinNums.xH)))))))
+                             Integers.Ptrofs.max_unsigned)
+                          (and (BinInt.Z.le BinNums.Z0 tbase)
+                             (and
+                                (BinInt.Z.le
+                                   (BinInt.Z.add tbase
+                                      (BinNums.Zpos
+                                         (BinNums.xO
+                                            (BinNums.xO (BinNums.xO (BinNums.xI (BinNums.xO (BinNums.xI ...))))))))
+                                   Integers.Ptrofs.max_unsigned)
+                                (and
+                                   (@eq (option Values.val) (Memory.Mem.load AST.Mptr m be ebase)
+                                      (@Some Values.val (Values.Vptr bt (Integers.Ptrofs.repr tbase))))
+                                   (and
+                                      (@eq (option Values.val)
+                                         (Memory.Mem.load AST.Mint64 m bt
+                                            (BinInt.Z.add tbase
+                                               (BinNums.Zpos (BinNums.xO (BinNums.xO (BinNums.xO ...))))))
+                                         (@Some Values.val (Values.Vlong vi)))
+                                      (and
+                                         (@eq (option Values.val)
+                                            (Memory.Mem.load AST.Mint64 m bt
+                                               (BinInt.Z.add tbase (BinNums.Zpos (BinNums.xO (BinNums.xO ...)))))
+                                            (@Some Values.val (Values.Vlong vo)))
+                                         (and
+                                            (@eq BinNums.Z (Integers.Int64.unsigned vi)
+                                               (BinInt.Z.modulo (amount_total (amount_inputs environment))
+                                                  Integers.Int64.modulus))
+                                            (and
+                                               (@eq BinNums.Z (Integers.Int64.unsigned vo)
+                                                  (BinInt.Z.modulo (amount_total (amount_outputs environment))
+                                                     Integers.Int64.modulus))
+                                               (@eq (list (prod (prod Values.block BinNums.Z) BinNums.Z)) fp
+                                                  (@cons (prod (prod Values.block BinNums.Z) BinNums.Z)
+                                                     (@pair (prod Values.block BinNums.Z) BinNums.Z
+                                                        (@pair Values.block BinNums.Z be ebase)
+                                                        (BinInt.Z.add ebase ...))
+                                                     (@cons (prod ... BinNums.Z) (@pair ... BinNums.Z ... ...)
+                                                        (@nil ...)))))))))))))))))))
+     : forall (_ : Memory.Mem.mem) (_ : Values.val) (_ : amount_environment)
+         (_ : list (prod (prod Values.block BinNums.Z) BinNums.Z)), Prop
+
+Arguments amount_fee_rep m env environment fp%list_scope
+### C.jet_bitcoin_fee_values.amount_count
+amount_count =
+fun get : forall _ : amount_environment, list Integers.Int64.int =>
+@jet_firstFail_spec.first_fail_program (S (S (S (S (S O))))) Ty.Unit (Word.Word (S (S (S (S (S (S O)))))))
+  (Alg.AssertionSem (Reader.ReaderT_CIMonadZero amount_environment Option.option_Monad_Zero))
+  (amount_op get
+   :
+   Alg.Assertion.domain (Alg.AssertionSem (Reader.ReaderT_CIMonadZero amount_environment Option.option_Monad_Zero))
+     (Word.Word (S (S (S (S (S O)))))) (Ty.Sum Ty.Unit (Word.Word (S (S (S (S (S (S O)))))))))
+     : forall _ : forall _ : amount_environment, list Integers.Int64.int,
+       Alg.Assertion.domain (Alg.AssertionSem (Reader.ReaderT_CIMonadZero amount_environment Option.option_Monad_Zero))
+         Ty.Unit (Word.Word (S (S (S (S (S O))))))
+
+Arguments amount_count get%function_scope _ _
+### C.jet_bitcoin_fee_values.amount_count_rep
+amount_count_rep =
+fun (delta : BinNums.Z) (count : forall _ : amount_environment, BinNums.Z) (m : Memory.Mem.mem)
+  (env : Values.val) (environment : amount_environment) =>
+@ex Values.block
+  (fun be : Values.block =>
+   @ex BinNums.Z
+     (fun ebase : BinNums.Z =>
+      @ex Values.block
+        (fun bt : Values.block =>
+         @ex BinNums.Z
+           (fun txbase : BinNums.Z =>
+            @ex Integers.Int64.int
+              (fun value : Integers.Int64.int =>
+               and (@eq Values.val env (Values.Vptr be (Integers.Ptrofs.repr ebase)))
+                 (and (and (BinInt.Z.le BinNums.Z0 ebase) (BinInt.Z.le ebase Integers.Ptrofs.max_unsigned))
+                    (and (BinInt.Z.le BinNums.Z0 txbase)
+                       (and
+                          (BinInt.Z.le
+                             (BinInt.Z.add txbase
+                                (BinNums.Zpos
+                                   (BinNums.xO
+                                      (BinNums.xO
+                                         (BinNums.xO
+                                            (BinNums.xI (BinNums.xO (BinNums.xI (BinNums.xI (BinNums.xI BinNums.xH))))))))))
+                             Integers.Ptrofs.max_unsigned)
+                          (and
+                             (@eq (option Values.val) (Memory.Mem.load AST.Mptr m be ebase)
+                                (@Some Values.val (Values.Vptr bt (Integers.Ptrofs.repr txbase))))
+                             (and
+                                (@eq (option Values.val) (Memory.Mem.load AST.Mint64 m bt (BinInt.Z.add txbase delta))
+                                   (@Some Values.val (Values.Vlong value)))
+                                (@eq BinNums.Z (Integers.Int64.unsigned value) (count environment))))))))))))
+     : forall (_ : BinNums.Z) (_ : forall _ : amount_environment, BinNums.Z) (_ : Memory.Mem.mem)
+         (_ : Values.val) (_ : amount_environment), Prop
+
+Arguments amount_count_rep delta%Z_scope count%function_scope m env environment
+### C.jet_bitcoin_fee_values.amount_inputs_rep
+amount_inputs_rep =
+amount_count_rep
+  (BinNums.Zpos
+     (BinNums.xO (BinNums.xO (BinNums.xO (BinNums.xO (BinNums.xO (BinNums.xO (BinNums.xI (BinNums.xI BinNums.xH)))))))))
+  (fun environment : amount_environment => BinInt.Z.of_nat (@length Integers.Int64.int (amount_inputs environment)))
+     : forall (_ : Memory.Mem.mem) (_ : Values.val) (_ : amount_environment), Prop
+
+Arguments amount_inputs_rep m env environment
+### C.jet_bitcoin_fee_values.amount_outputs_rep
+amount_outputs_rep =
+amount_count_rep
+  (BinNums.Zpos
+     (BinNums.xO (BinNums.xO (BinNums.xO (BinNums.xI (BinNums.xO (BinNums.xO (BinNums.xI (BinNums.xI BinNums.xH)))))))))
+  (fun environment : amount_environment => BinInt.Z.of_nat (@length Integers.Int64.int (amount_outputs environment)))
+     : forall (_ : Memory.Mem.mem) (_ : Values.val) (_ : amount_environment), Prop
+
+Arguments amount_outputs_rep m env environment
